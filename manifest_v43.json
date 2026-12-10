@@ -1,0 +1,29 @@
+{
+  "version": "V43",
+  "files": {
+    "diagnostics.html": {
+      "bytes": 2541,
+      "sha256": "4f32499e5f8994c99e3b6e8da47075ee7d43df01f6130d9996975dc62f1ce5c2"
+    },
+    "afterglow-g.js": {
+      "bytes": 68595,
+      "sha256": "129b90e9dccf1ae05f9ce3dc11282a2ad8f5a9e5458dfa5a2c163c4a76f24257"
+    },
+    "jb-g.js": {
+      "bytes": 28189,
+      "sha256": "7e2b3bfb6811530d5cee425d7ca3ccbca95ee5919ded85d830fff987ab774b41"
+    },
+    "README_V43.md": {
+      "bytes": 1661,
+      "sha256": "d2529a789f1e7229238080cb0bd1534d7f9789a0636905b0533f03c532dfaaf8"
+    },
+    "tools/v43_test.py": {
+      "bytes": 736,
+      "sha256": "641845f17cba923d01f5d8d2d8156acabe71bce11631b0cb6c91ec4f482c750d"
+    },
+    "tools/v43_audit.py": {
+      "bytes": 1870,
+      "sha256": "ef53850284a7626bdf400b92cd2ce99296434eec533c93a389c147c329904ba5"
+    }
+  }
+}
