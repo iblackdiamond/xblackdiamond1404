@@ -1005,7 +1005,7 @@ let allDone = false,
             "BLOCKED: " + (probe && probe.reasons ? probe.reasons.join("; ") : "no probe result"));
         } else {
           const result = await ag.runAfterglow(agCtx, { tries: 8 });
-          mark("AG-RESULT", result ? "Kernel stage returned; HEN NOT VERIFIED" : "Kernel stage FAILED");
+          mark("AG-RESULT", result ? "Kernel stage returned; HEN NOT VERIFIED" : "Kernel stage BLOCKED/FAILED (see AG log)");
         }
       } catch (agError) {
         mark("AG-FAIL", agError && agError.message ? agError.message : String(agError));
