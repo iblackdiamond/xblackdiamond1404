@@ -1,0 +1,50 @@
+{
+  "project": "BLACKDIAMOND V47 Kernel Compatibility Investigation",
+  "source": "user-uploaded xblackdiamond1404-main (2).zip",
+  "nature": "static analysis only; not kernel exploit",
+  "checks": {
+    "V42 fail-closed guard": true,
+    "14.04 missing UAF device guard": true,
+    "Afterglow pipe fallback exists": true,
+    "14.04 firmware offsets entry exists": true,
+    "14.04 offsets contain unverified status": true,
+    "HX kernel provider status explicitly unverified": true,
+    "Stage3 kernel chain deliberately unverified": true
+  },
+  "files": {
+    "afterglow-g.js": {
+      "bytes": 68595,
+      "sha256": "129b90e9dccf1ae05f9ce3dc11282a2ad8f5a9e5458dfa5a2c163c4a76f24257"
+    },
+    "ps4_offsets.js": {
+      "bytes": 21822,
+      "sha256": "3926a841d57de267c065f966cc00e8b6a7a2cc0b4250f18d18ccca709015ed7b"
+    },
+    "sp_hx_krw.js": {
+      "bytes": 2454,
+      "sha256": "3d598d6a30e4e5ab4069c31b64254683c3f8fda586e0c0a634c1762ec7987092"
+    },
+    "hx_kevent.js": {
+      "bytes": 1835,
+      "sha256": "4ea2c7e6c958c785a729c510afb0d342901355feae6f6d2454f37c8f7f8c92f1"
+    },
+    "core.js": {
+      "bytes": 45163,
+      "sha256": "d89afe189aa12420d0495bf74b0797816db687c93f3f5b94de8f9936ef4ac3ee"
+    },
+    "jb-g.js": {
+      "bytes": 28189,
+      "sha256": "7e2b3bfb6811530d5cee425d7ca3ccbca95ee5919ded85d830fff987ab774b41"
+    }
+  },
+  "findings": [
+    "V42 blocks 14.04 spray when no validated UAF-capable kqueue device is found.",
+    "Pipe fallback is present in source but does not establish a validated 14.04 kernel entry.",
+    "Firmware 14.04 offsets table is present, but its status includes unverified caveats.",
+    "HX bridge is an adapter; provider registration does not verify kernel access.",
+    "Stage3 interface explicitly reports 14.04 kernel chain as unverified.",
+    "Static code review cannot validate offsets, kernel read/write, or HEN execution."
+  ],
+  "kernel_rw": "NOT VERIFIED",
+  "hen": "NOT VERIFIED"
+}
