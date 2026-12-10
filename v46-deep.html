@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLACKDIAMOND V46 — Deep Compatibility Diagnostics</title>
+<style>body{background:#071225;color:#d9f9ee;font:17px Arial,sans-serif;margin:0;padding:20px;max-width:1000px}h1{color:#65ffb6;font-size:29px}h2{font-size:20px;color:#a8ddff}button{padding:13px;margin:6px 6px 6px 0;background:#124c43;border:1px solid #6affc3;color:white;font-size:16px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#03101d;border:1px solid #23566a;padding:14px;line-height:1.55}small{color:#b4c6ce}strong{color:#ffdc91}</style></head>
+<body><h1>💎 BLACKDIAMOND V46 — DEEP DIAGNOSTICS</h1>
+<h2>PS4 14.04 · Compatibility / Kernel Boundary Audit</h2>
+<p><strong>READ-ONLY:</strong> Does not run WebKit exploits, kernel syscalls, sprays, HEN, or payloads. Static markers are not proof of kernel access.</p>
+<button id="run">Run V46 deep audit</button><button id="copy">Copy report</button>
+<p id="status">Ready</p><pre id="out">Press Run V46 deep audit.</pre>
+<small>Original diagnostic implementation. Existing host and kernel guard are not modified.</small>
+<script>(function(){'use strict';
+var files=['index.html','launch.html','diagnostics.html','super-run.html','jb-g.js','core.js','mem.js','int64.js','ps4_offsets.js','afterglow-g.js','hx_kevent.js','sp_hx_krw.js'];
+var report='',running=false,lines=[],cache={},ok=0,fail=0,unknown=0;
+var out=document.getElementById('out'),status=document.getElementById('status');
+function emit(s){lines.push(s);report=lines.join('\n');out.textContent=report}
+function has(file,needle){return typeof cache[file]==='string'&&cache[file].indexOf(needle)>=0}
+function check(label,result,meaning){emit((result?'MARKER-PRESENT ':'MARKER-MISSING ')+label+(meaning?' — '+meaning:''))}
+function get(name,cb){var x=new XMLHttpRequest(),done=false;var timer=setTimeout(function(){if(done)return;done=true;try{x.abort()}catch(e){}cb(false,'TIMEOUT','')},10000);
+x.onreadystatechange=function(){if(x.readyState!==4||done)return;done=true;clearTimeout(timer);var good=x.status>=200&&x.status<300;cb(good,'HTTP '+x.status,good?x.responseText:'')};
+try{x.open('GET','./'+name+'?v46audit='+Date.now(),true);x.send(null)}catch(e){if(!done){done=true;clearTimeout(timer);cb(false,'REQUEST-ERROR','')}}}
+function finish(){emit('');emit('=== STATIC CHAIN CONTRACT ===');
+check('jb-g.js -> establishPrimitive',has('jb-g.js','establishPrimitive'),'reference only');
+check('core.js -> establishPrimitive',has('core.js','establishPrimitive'),'definition/reference only');
+check('jb-g.js -> Afterglow probe',has('jb-g.js','probeAfterglow'),'reference only');
+check('jb-g.js -> Afterglow run',has('jb-g.js','runAfterglow'),'reference only');
+check('afterglow-g.js -> V42-BLOCKED',has('afterglow-g.js','V42-BLOCKED'),'fail-closed guard');
+check('afterglow-g.js -> 14.04',has('afterglow-g.js','14.04'),'text only');
+check('ps4_offsets.js -> 14.04',has('ps4_offsets.js','14.04'),'offset values NOT validated');
+emit('');emit('=== KERNEL READINESS ===');
+emit('Kernel entry path: UNVERIFIED');emit('Kernel read/write: UNVERIFIED');emit('Afterglow anchor: UNVERIFIED');emit('HEN payload execution: UNVERIFIED');
+emit('IMPORTANT: A file or marker PASS does NOT mean the exploit works.');
+emit('');emit('SUMMARY: FILE-OK='+ok+' FILE-FAIL='+fail+' / '+files.length);
+emit('CONCLUSION: '+(fail?'Missing resources require review.':'Resources accessible; kernel compatibility still unverified.'));
+status.textContent='V46 read-only audit complete.';running=false}
+document.getElementById('run').onclick=function(){if(running)return;running=true;cache={};ok=0;fail=0;unknown=0;lines=[];emit('BLACKDIAMOND V46 DEEP COMPATIBILITY REPORT');emit('Time: '+new Date().toISOString());emit('User Agent: '+navigator.userAgent);emit('No exploit, kernel access or payload was executed.');emit('');status.textContent='Checking...';var i=0;
+function next(){if(i===files.length){finish();return}var name=files[i++];get(name,function(good,info,body){if(good){ok++;cache[name]=body;emit('FILE-OK '+name+' chars='+body.length)}else{fail++;emit('FILE-FAIL '+name+' '+info)}next()})}next()};
+document.getElementById('copy').onclick=function(){if(!report){status.textContent='Run audit first.';return}var t=document.createElement('textarea');t.value=report;document.body.appendChild(t);t.select();try{var copied=document.execCommand('copy');status.textContent=copied?'Report copied.':'Copy unavailable; photograph the report.'}catch(e){status.textContent='Copy unavailable; photograph the report.'}document.body.removeChild(t)};
+})();</script></body></html>
