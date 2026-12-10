@@ -100,7 +100,7 @@ function terse(s) {
   return s;
 }
 
-const SHOW_LOG = params.get("log") === "1";
+const SHOW_LOG = params.get("log") === "1" || params.get("verbose") === "1";
 
 const ramBox =
   document.getElementById("ramBox");
@@ -383,7 +383,9 @@ let allDone = false,
     
     
     
-    const ATTEMPTS = Math.max(1, parseInt(params.get("attempts") || "8", 10) || 8);
+    const requestedAttempts = Number(params.get("attempts"));
+    const ATTEMPTS = Number.isSafeInteger(requestedAttempts) && requestedAttempts >= 1
+      ? Math.min(requestedAttempts, 25) : 8;
 
     const PRIMITIVE_ONLY = params.get("stop") === "primitive";
 
@@ -576,7 +578,7 @@ let allDone = false,
     
     const retryArg = parseInt(params.get("retry") || "", 10);
     const RETRY_MAX = Number.isFinite(retryArg) && retryArg >= 0 ? retryArg : 4;
-    const RETRY_KEY = "jb1352-read-retry";
+    const RETRY_KEY = "jb1404-read-retry";
     const retryCount = () => {
       try {
         const v = parseInt(sessionStorage.getItem(RETRY_KEY) || "0", 10);
@@ -618,7 +620,7 @@ let allDone = false,
         try {
           location.reload();
         } catch (e) {}
-      }, 400);
+      }, 75);
       return true;
     };
     if (retryCount() > 0)
@@ -997,7 +999,10 @@ let allDone = false,
           prepareMany: prepareMany, runPrepared: runPrepared,
         };
         if (params.get("afterglow") === "probe") {
-          ag.probeAfterglow(agCtx);
+          const probe = ag.probeAfterglow(agCtx);
+          mark("AG-PROBE-RESULT",
+            probe && probe.ok ? "PASS (preflight only; not kernel access)" :
+            "BLOCKED: " + (probe && probe.reasons ? probe.reasons.join("; ") : "no probe result"));
         } else {
           const result = await ag.runAfterglow(agCtx, { tries: 8 });
           mark("AG-RESULT", result ? "Kernel stage returned; HEN NOT VERIFIED" : "Kernel stage FAILED");
