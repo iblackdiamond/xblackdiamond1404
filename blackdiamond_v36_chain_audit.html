@@ -1,0 +1,42 @@
+<!doctype html><html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BLACKDIAMOND V36 — Chain boundary audit</title>
+<style>body{background:#071b39;color:#e4f5ff;font:18px system-ui,Arial;margin:auto;padding:20px;max-width:980px}h1{color:#65f4e3}button{background:#0077bb;color:white;border:1px solid #58e5ff;border-radius:8px;padding:13px;margin:6px;font-size:16px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#092d56;padding:16px;border:1px solid #3aa4d6;border-radius:10px;font-size:15px}p{line-height:1.45}.warn{color:#ffd47d}</style>
+<h1>💎 BLACKDIAMOND V36</h1><h3>PS4 14.04 · WebKit → Afterglow boundary audit</h3>
+<p class="warn">Αναλύει τα πραγματικά αρχεία του host. Δεν εκτελεί exploit, kernel read/write, HEN ή payload. Δεν δημιουργεί εικονικό provider.</p>
+<button onclick="audit()">1 · Έλεγχος αλυσίδας</button><button onclick="copyLog()">2 · Αντιγραφή log</button><button onclick="document.getElementById('log').textContent=''">3 · Καθαρισμός</button>
+<pre id="log">Πάτησε «Έλεγχος αλυσίδας».</pre>
+<script>
+var L=document.getElementById('log');
+function log(s){L.textContent+=(new Date()).toLocaleTimeString()+' '+s+'\n'}
+async function get(path){try{var r=await fetch(path+'?v36='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);var s=await r.text();log('FILE '+path+': HTTP '+r.status+', chars='+s.length);return s}catch(e){log('FILE '+path+': ERROR '+e.message);return null}}
+function match(s,re){return !!(s&&re.test(s))}
+function check(label,yes,detail){log((yes?'FOUND ':'MISSING ')+label+(detail?' — '+detail:''))}
+async function audit(){
+L.textContent='';log('V36 SOURCE CONTRACT AUDIT — NO EXPLOIT');log('UA '+navigator.userAgent);
+var files=['core.js','afterglow-g.js','jb-g.js','hx_kevent.js','sp_hx_krw.js','ps4_offsets.js'];
+var a=await Promise.all(files.map(get)), d={};files.forEach(function(n,i){d[n]=a[i]});
+var ag=d['afterglow-g.js'],core=d['core.js'],hx=d['hx_kevent.js'],krw=d['sp_hx_krw.js'],jb=d['jb-g.js'];
+check('core.establishPrimitive export',match(core,/export\s+(?:async\s+)?function\s+establishPrimitive\s*\(/));
+check('core carrierHeaderCopy export',match(core,/export\s+function\s+carrierHeaderCopy\s*\(/));
+check('Afterglow.runAfterglow(ctx,opts) export',match(ag,/export\s+async\s+function\s+runAfterglow\s*\(\s*ctx\s*,\s*opts\s*\)/));
+check('Afterglow.probeAfterglow(ctx) export',match(ag,/export\s+function\s+probeAfterglow\s*\(\s*ctx\s*\)/));
+check('Afterglow requires ctx.p.read8',match(ag,/\.p\.read8\s*\(/));
+check('Afterglow requires ctx.callAddr',match(ag,/\.callAddr\s*\(/));
+check('Afterglow requires ctx.libkernelBase',match(ag,/\.libkernelBase\b/));
+check('Afterglow seedStubs',match(ag,/function\s+seedStubs\s*\(/));
+check('Afterglow openRing0',match(ag,/function\s+openRing0\s*\(/));
+check('Afterglow 14.04 K table',match(ag,/const\s+K_1404\s*=/));
+check('Afterglow HEN hash gate',match(ag,/function\s+bdVerifyHen1404\s*\(/));
+check('Afterglow legacy unverified VERIFIED message',match(ag,/K offsets \+ PATCHES \+ BOOTSTRAP from afterglow-web \(VERIFIED\)/),'WARNING: source claim is not console proof');
+check('Afterglow experimental status message',match(ag,/EXPERIMENTAL, offsets\/patches\/bootstrap NOT hardware-verified/));
+check('hxBridge export',match(hx,/export\s+function\s+hxBridge\s*\(/));
+check('hxBridge provider registration',match(hx,/export\s+function\s+registerHxProvider\s*\(/));
+check('krw kread8 export',match(krw,/export\s+function\s+kread8\s*\(/));
+check('krw kwrite8 export',match(krw,/export\s+function\s+kwrite8\s*\(/));
+check('jb imports Afterglow',match(jb,/afterglow-g\.js/));
+check('Afterglow directly registers hx provider',match(ag,/registerHxProvider\s*\(/),'NOT REQUIRED for standalone Afterglow path');
+log('CONCLUSION: Presence of code ≠ valid WebKit context, kernel primitive or successful exploit.');
+log('NEXT EVIDENCE: actual WebKit→Afterglow runtime failure logs; no kernel writes performed here.');
+}
+function copyLog(){var t=L.textContent;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){log('LOG COPIED')}).catch(function(){fallback(t)});else fallback(t)}
+function fallback(t){var e=document.createElement('textarea');e.value=t;document.body.appendChild(e);e.select();try{document.execCommand('copy');log('LOG COPIED')}catch(x){log('COPY UNAVAILABLE')}document.body.removeChild(e)}
+</script></html>
