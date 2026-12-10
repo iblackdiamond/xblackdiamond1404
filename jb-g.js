@@ -987,7 +987,18 @@ let allDone = false,
     }
 
     if (params.get("afterglow")) {
-      
+      // V48: An explicit mode is required. Unknown values must never
+      // silently select the kernel run path.
+      const agMode = params.get("afterglow");
+      if (agMode !== "probe" && agMode !== "run") {
+        mark("AG-MODE-INVALID", "Only probe or run are accepted; no kernel stage invoked");
+        mark("KERNEL-ACCESS", "UNVERIFIED; HEN NOT VERIFIED");
+        allDone = true;
+        finishUI(false);
+        return;
+      }
+      mark("AG-MODE", agMode);
+      mark("KERNEL-ACCESS", "UNVERIFIED; no independent kernel read/write proof");
       try {
         const ag = await import("./afterglow-g.js?v=hen1404-ready");
         
@@ -1005,7 +1016,7 @@ let allDone = false,
             "BLOCKED: " + (probe && probe.reasons ? probe.reasons.join("; ") : "no probe result"));
         } else {
           const result = await ag.runAfterglow(agCtx, { tries: 8 });
-          mark("AG-RESULT", result ? "Kernel stage returned; HEN NOT VERIFIED" : "Kernel stage BLOCKED/FAILED (see AG log)");
+          mark("AG-RESULT", result ? "Stage returned; kernel read/write UNVERIFIED; HEN NOT VERIFIED" : "Kernel stage BLOCKED/FAILED (see AG log); kernel read/write UNVERIFIED");
         }
       } catch (agError) {
         mark("AG-FAIL", agError && agError.message ? agError.message : String(agError));
