@@ -1,0 +1,30 @@
+<!doctype html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BLACKDIAMOND V31 — Primitive Validation</title><style>body{background:#080e1b;color:#e4edff;font:16px Arial;max-width:900px;margin:auto;padding:20px}h1{color:#70d9ff}button{background:#23466a;color:#fff;border:1px solid #6db8ee;border-radius:8px;padding:13px;margin:6px 3px;font:16px Arial}button:disabled{opacity:.5}pre{background:#101d31;border:1px solid #34516b;border-radius:8px;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.warning{color:#ffcb84}</style></head><body><h1>💎 BLACKDIAMOND V31</h1><h2>PS4 14.04 · WebKit carrier repeatability</h2><p class="warning">Εκτελεί μόνο την υπάρχουσα πειραματική WebKit αλυσίδα. Μπορεί να παγώσει τον browser. ΔΕΝ εκτελεί kernel exploit, kernel write ή HEN. Το PRIMITIVE-OK και οι τοπικές αναγνώσεις ΔΕΝ αποδεικνύουν arbitrary read ή jailbreak.</p><button id="pre">1 · Έλεγχος</button><button id="run">2 · WebKit + 32 επαναλήψεις ανάγνωσης</button><button id="saved">3 · Αποθηκευμένο log</button><button id="clear">4 · Καθαρισμός log</button><pre id="log">V31 READY — no exploit executed</pre><script type="module">
+const o=document.getElementById('log'), key='BD_V31_PRIMITIVE_LOG';let busy=false;let lines=[];
+function log(s){let t=new Date().toISOString().slice(11,19)+' '+String(s);lines.push(t);if(lines.length>180)lines.shift();o.textContent=lines.join('\n');try{localStorage.setItem(key,o.textContent)}catch(e){}}
+function reset(s){lines=[];log(s)}
+function isPS4(){return /PlayStation 4\/14\.04(?:\D|$)/.test(navigator.userAgent)}
+document.getElementById('pre').onclick=()=>{reset('V31 PREFLIGHT');log('User-Agent: '+navigator.userAgent);log('FW 14.04: '+isPS4());log('BigInt: '+(typeof BigInt==='function'));log('MessageChannel: '+(typeof MessageChannel==='function'));log('structuredClone: '+(typeof structuredClone==='function'));log('NOTE: browser feature availability is not exploit proof')};
+document.getElementById('saved').onclick=()=>{try{o.textContent=localStorage.getItem(key)||'No saved V31 log';lines=o.textContent.split('\n')}catch(e){o.textContent='Storage error: '+e.message}};
+document.getElementById('clear').onclick=()=>{try{localStorage.removeItem(key)}catch(e){}reset('V31 LOG CLEARED')};
+document.getElementById('run').onclick=async()=>{if(busy)return;if(!isPS4()){log('BLOCKED: requires PS4 FW 14.04');return}if(!confirm('Η πειραματική WebKit δοκιμή μπορεί να παγώσει τον browser. Δεν θα εκτελεστεί kernel exploit. Συνέχεια;'))return;busy=true;document.getElementById('run').disabled=true;reset('V31 WEBKIT START');log('MODE: WebKit only; kernel/HEN disabled');let carrier=null;try{const core=await import('./core.js?v31=1');log('CORE MODULE: imported');carrier=await core.establishPrimitive({maxAttempts:5,onEvent:(tag,detail,attempt)=>log('CORE ['+attempt+'] '+tag+' '+detail)});log('CORE PROMISE: resolved');const home=carrier&&typeof carrier.assertHome==='function'&&carrier.assertHome();log('CARRIER assertHome: '+home);const view=carrier&&carrier.view;log('CARRIER view exists: '+!!view);log('CARRIER windowBytes: '+(carrier?carrier.windowBytes:'missing'));log('CARRIER attempts: '+(carrier?carrier.attempts:'missing'));if(home&&view&&view.length>0){
+  const indices=[0,1,2,3,7,15,31,63,127,255].filter(i=>i<view.length);
+  const snapshot=indices.map(i=>view[i]);
+  let same=true, readErrors=0;
+  for(let round=0;round<32;round++){
+    try { for(let j=0;j<indices.length;j++) if(view[indices[j]]!==snapshot[j]) same=false; }
+    catch(e){readErrors++;same=false;break}
+  }
+  log('LOCAL-READ: 32 rounds x '+indices.length+' bytes; stable='+same+' errors='+readErrors);
+  log('LOCAL-READ FIRST: '+indices.map((i,j)=>i+'='+snapshot[j].toString(16).padStart(2,'0')).join(' '));
+  let homeAfter=false;
+  try {homeAfter=carrier.assertHome()===true} catch(e){log('HOME RECHECK ERROR: '+e.message)}
+  log('CARRIER assertHome recheck: '+homeAfter);
+  log('LOCAL-CARRIER-VALIDATION: '+(same&&homeAfter?'PASS':'FAIL')+' (only mapped home buffer; NOT arbitrary read)');
+  if(typeof carrier.validate==='function'){
+    try { log('ADDRESS-VALIDATOR: holder='+carrier.validate(carrier.holderAddress)+' anchor='+carrier.validate(carrier.anchorObjectAddress)); }
+    catch(e){log('ADDRESS-VALIDATOR ERROR: '+e.message)}
+  }
+}else log('LOCAL-CARRIER-VALIDATION: FAIL');
+log('ARBITRARY-READ: NOT VERIFIED');
+log('KERNEL: NOT ATTEMPTED');}catch(e){log('ERROR: '+(e&&e.stack?e.stack:e));log('KERNEL: NOT ATTEMPTED')}finally{if(carrier&&typeof carrier.restore==='function'){try{carrier.restore();log('CARRIER restore: called')}catch(e){log('RESTORE ERROR: '+e.message)}}busy=false;document.getElementById('run').disabled=false;log('V31 TEST END')}};
+</script></body></html>
